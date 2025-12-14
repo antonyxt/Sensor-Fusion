@@ -1,0 +1,48 @@
+point cloud
+============
+the set of all the Lidar reflections that is measured. So each Lidar, each point is one laser beam going to the object being reflected,and that creates a point because the laser beam is relatively tight in diameter.Then you collect all of the reflections of those laser beams from the environment,and this creates this point cloud.
+This data is stored in pcd file with (x,y,z,I) fields, I - intensity/signal/color strength of the lazer light
+ Co-ordinates : car's local co ordinate system, i.e center of teh car is origin
+  - The X axis is defined pointing out towards the front of the car
+  - while the Y axis is pointing out to the left
+  - while Z axis then,is pointing straight up vertical.
+
+install pcl using vcpkg
+-----------------------
+.\vcpkg install pcl[core,visualization,tools]:x64-windows
+
+Point CLoud Segmentation
+=========================
+FIrst find the inliers from the clouds points( planes)
+seperate points on the plane from other(obtacles) we will use RANSAC stands for Random Sample Consensus
+draw plane clouds and obtacles with seperate colours
+
+RANSAC:  Random Sample Consensus
+ - Iterative method
+ - Each iteration randomly pick subset of points
+ - Fit a model to a points
+ - Iterations to most inliers to the model is the best and hence the plane
+   basically take random three points calculate nearest points to the plane formed by random points
+   maximum numbers of points are considered as a plane or ground ( repeath the same for few iteration and took the maximum)
+ 
+Euclidean Clustering
+-------------------
+The idea is you associate groups of points by how close together they are. To do a nearest neighbor search efficiently, you use a KD-Tree data structure which, on average, speeds up your look up time from O(n) to O(log(n)). This is because the tree allows you to better break up your search space. By grouping points into regions in a KD-Tree, you can avoid calculating distance for possibly thousands of points just because you know they are not even considered in a close enough region.
+
+KDTree data structure
+- To recap, the root was at depth 0, and split the x region. The next point became the left child of root and had a depth of 1, and split the y region.
+- means even depths are looking for x split and odd dept looks for y split
+- new point go to left child if the values are lesser than the root otherwise right ( based on depth so alternating x, y comparision)
+- when new point arrive starts from root compare (x or y based on depth) branck accordingly and create new node for the new point
+for creating balanced tree first sort the points on x then insert x median, then sort points based on y and insert y median and so on
+
+issues with lidar data
+=====================
+the laser lights will be scattered by reflection and we will end up with ghost images
+
+Down sampling:- filter out the thousands of data and extract only height and width as we need only the dimention of the object, also we will be intrested only 30- 50 meters of data in front of the car
+
+Voxel Grid
+Voxel grid filtering will create a cubic grid and will filter the cloud by only leaving a single point per voxel cube, so the larger the cube length the lower the resolution of the point cloud.
+
+project: SFND_Lidar_Obstacle_Detection

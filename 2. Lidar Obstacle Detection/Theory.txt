@@ -1,8 +1,0 @@
-point cloud
-============
-the set of all the Lidar reflections that is measured. So each Lidar, each point is one laser beam going to the object being reflected,and that creates a point because the laser beam is relatively tight in diameter.Then you collect all of the reflections of those laser beams from the environment,and this creates this point cloud.
-This data is stored in pcd file with (x,y,z,I) fields, I - intensity/signal/color strength of the lazer light
- Co-ordinates : car's local co ordinate system, i.e center of teh car is origin
-  - The X axis is defined pointing out towards the front of the car
-  - while the Y axis is pointing out to the left
-  - while Z axis then,is pointing straight up vertical.
