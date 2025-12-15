@@ -1,0 +1,12 @@
+In order to detect objects,usually a radar is composed of the following parts;a component that produces electromagnetic waves,and antenna used for transmitting and receiving the radar signal,and a receiver, and processing model for detecting the object properties.In the simple description,that transmitted waves reflect off the target,and return back to the sensor.Then the received signal is used to compute objects radial distance,radial velocity, and angles.
+
+Wavelength (λ) is the physical length from one point of a wave to the same point on the next wave, and it is calculated as
+λ = (Speed of light) / frequence
+
+The frequency of a wave is the number of waves that pass by each second, and is measured in Hertz (Hz). The automotive radar generally operates at W band (76GHz - 81GHz). The signal at this frequency is referred to as millimeterWave since the wavelength is in mm.
+
+The Bandwidth of a signal is the difference between the highest and the lowest frequency components in a continous band of frequencies.
+
+The Amplitude is the strength of the signal. Often it corresponds to the power of the RF signal/electromagnetic field defined in dB/dBm. It is relevant while configuring the output power of the radar and sensing the received signal. Higher the amplitude of the Radar signal, more is the visibility of radar. Automotive Radar can operate at max of 55 dBm output power (316 W)
+
+dB, dBm, mW, and W conversions can be found here(https://www.rapidtables.com/electric/dBm.html).
