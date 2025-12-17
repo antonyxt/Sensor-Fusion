@@ -1,0 +1,7 @@
+The Kalman Filter represents our distributions by Gaussians and iterates on two main cycles.
+1.The first cycle is the Measurement Update.
+  - Requires a product
+  - Uses Bayes rule
+2.The second cycle is the Motion Update.
+  - Involves a convolution
+  - Uses total probability
