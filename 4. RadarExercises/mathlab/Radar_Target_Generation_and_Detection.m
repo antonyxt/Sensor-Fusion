@@ -36,6 +36,7 @@ Tchirp = 5.5 *(2 * max_range/c);
 
 %  Slope (slope) of the FMCW
 slope = Bsweep / Tchirp;
+fprintf('Chirp slope = %.4e Hz/s\n', slope);
 %Operating carrier frequency of Radar 
 fc= 77e9;             %carrier freq
 
@@ -65,27 +66,11 @@ td=zeros(1,length(t));
 %% Signal generation and Moving Target simulation
 % Running the radar scenario over the time. 
 
-for i=1:length(t)         
-    
-    
-    % *%TODO* : Done
-    %For each time stamp update the Range of the Target for constant velocity. 
-    r_t(i) = target_range + target_velocity * t(i); % target range for the given t ime
-    td(i)  = 2 * r_t(i)/c; % time deley the signal(reflected signal) received in the radar 
-    
-    % *%TODO* : Done
-    %For each time sample we need update the transmitted and
-    %received signal. 
-    Tx(i)   = cos(2*pi*( fc*t(i) + (slope*t(i)^2)/2 )); % the formula as given
-    Rx (i)  = cos(2*pi*( fc*(t(i) - td(i)) + (slope*(t(i) - td(i))^2)/2 ));  % the formula as given
-    
-    % *%TODO* : Done
-    %Now by mixing the Transmit and Receive generate the beat signal
-    %This is done by element wise matrix multiplication of Transmit and
-    %Receiver Signal
-    Mix(i) = Tx(i) * Rx(i); % as per overview
-    
-end
+r_t =  target_range + target_velocity * t;
+td = 2 * r_t / c;
+Tx = cos(2*pi*(fc*t + (slope*(t.^2)/2)));
+Rx = cos(2*pi*(fc*(t - td) + (slope*((t - td).^2)/2)));
+Mix = Tx .* Rx;
 
 %% RANGE MEASUREMENT
 
@@ -155,7 +140,8 @@ RDM = 10*log10(RDM) ;
 %dimensions
 doppler_axis = linspace(-100,100,Nd);
 range_axis = linspace(-200,200,Nr/2)*((Nr/2)/400);
-figure,surf(doppler_axis,range_axis,RDM);
+figure('Name','2D FFT');
+surf(doppler_axis,range_axis,RDM);
 
 %% CFAR implementation
 
@@ -184,12 +170,6 @@ noise_level = zeros(1,1);
 % Initialize CFAR output map which shall hold CFAR threshold
 RDM_cfar = zeros(size(RDM));
 [range_size, doppler_size] = size(RDM);
-% calculate number of training cells
-tr_range   = 2*(Tr + Gr) + 1;
-tr_doppler = 2*(Td + Gd) + 1;
-gd_range = 2*Gr +1;
-gd_doppler = 2 * Gd + 1;
-num_training_cells = (tr_range * tr_doppler) - (gd_range * gd_doppler);
 
 
 % *%TODO* :
@@ -217,41 +197,27 @@ num_training_cells = (tr_range * tr_doppler) - (gd_range * gd_doppler);
 %matrix. Hence,few cells will not be thresholded. To keep the map size same
 % set those values to 0. 
 
-for i = (Tr + Gr + 1):(range_size - (Tr + Gr))
-    for j = (Td + Gd + 1):(doppler_size - (Td + Gd))
-        % extract training data
-        training_block =  RDM(i-(Tr+Gr):i+Tr+Gr, j-(Td+Gd):j+Td+Gd);
-        % RDM already in db(log) convert to linear
-        training_linear = db2pow(training_block);
-        % since CUT & Guard cells are inside the block zero them out
-        training_linear(Tr+1 : Tr+2*Gr+1, Td+1 : Td+2*Gd+1) = 0;
-        noise_level = sum((training_linear(:)));
+mask = ones(2  *Tr + 2*  Gr + 1, 2  *Td + 2*  Gd + 1);
+centre_coord = [Tr + Gr + 1, Td + Gd + 1];
+mask(centre_coord(1) - Gr : centre_coord(1) + Gr, centre_coord(2) - Gd : centre_coord(2) + Gd) = 0;
+mask = mask / sum(mask(:));
 
-        % Threshold in dB
-        threshold = pow2db(noise_level / num_training_cells);
-        threshold = threshold + offset;
-
-        % Apply threshold to CUT
-        if RDM(i,j) > threshold
-            RDM_cfar(i,j) = 1;   % target
-        else
-            RDM_cfar(i,j) = 0;   % noise
-        end
-    end
-end
-
-
-
-
-
-
-
+%# Convolve, then convert back to dB to add the offset
+%# The convolution defines the threshold
+threshold = conv2(db2pow(RDM), mask, 'same');
+threshold = pow2db(threshold) + offset;
+RDM_cfar = RDM > threshold;
+% zeror out borders again
+RDM_cfar(1:Tr+Gr, :) = 0;
+RDM_cfar(end-(Tr+Gr)+1:end, :) = 0;
+RDM_cfar(:, 1:Td+Gd) = 0;
+RDM_cfar(:, end-(Td+Gd)+1:end) = 0;
 
 % *%TODO* : Done
 %display the CFAR output using the Surf function like we did for Range
 %Doppler Response output.
 figure('Name','CA-CFAR on Range Dimension Map')
-surf(doppler_axis,range_axis,RDM_cfar);
+surf(doppler_axis,range_axis,double(RDM_cfar));
 xlabel('Doppler')
 ylabel('Range')
 zlabel('Detection')
